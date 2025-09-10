@@ -14,7 +14,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if ($res->num_rows > 0) {
         $row = $res->fetch_assoc();
 
-        // ✅ Vérification sécurisée du mot de passe
         if (password_verify($pass, $row['password'])) {
             $_SESSION['user'] = $row;
             header("Location: dashboard.php");
@@ -32,7 +31,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
   <meta charset="UTF-8">
   <title>Connexion - GRH</title>
-  <!-- Font Awesome pour les icônes -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
     * {margin:0; padding:0; box-sizing:border-box;}
@@ -43,24 +41,56 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.3s;
+    }
+    body.dark {
+      background: linear-gradient(135deg, #1c1c1c, #2c3e50);
+      color: #f0f0f0;
     }
     .login-box {
-      width: 380px;
+      width: 400px;
       background: #fff;
       padding: 40px;
       border-radius: 15px;
-      box-shadow: 0px 10px 25px rgba(0,0,0,0.2);
+      box-shadow: 0px 10px 30px rgba(0,0,0,0.2);
       text-align: center;
-      animation: fadeIn 0.7s ease;
+      animation: fadeIn 0.8s ease;
+      transition: background 0.3s, color 0.3s;
     }
-    .login-box h2 {
-      margin-bottom: 25px;
-      color: #2c3e50;
+    body.dark .login-box {
+      background: #2c3e50;
+      color: #f0f0f0;
+    }
+    .logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .logo img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid #2980b9;
+      padding: 5px;
+      background: #f4f6f9;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    body.dark .logo img {
+      background: #1c1c1c;
+    }
+    .logo h1 {
+      margin-top: 15px;
+      font-size: 20px;
       font-weight: bold;
     }
-    .login-box img {
-      width: 80px;
-      margin-bottom: 15px;
+    .logo span {
+      font-size: 14px;
+      color: #7f8c8d;
+    }
+    body.dark .logo span {
+      color: #bbb;
     }
     .input-group {
       position: relative;
@@ -75,6 +105,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       font-size: 15px;
       transition: all 0.3s;
     }
+    body.dark .input-group input {
+      background: #444;
+      border: 1px solid #777;
+      color: #fff;
+    }
     .input-group input:focus {
       border-color: #2980b9;
       box-shadow: 0 0 8px rgba(41, 128, 185, 0.3);
@@ -88,24 +123,25 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       font-size: 16px;
       color: #555;
     }
-    .toggle-password:hover {
-      color: #2980b9;
+    body.dark .toggle-password {
+      color: #ddd;
     }
     .btn {
       width: 100%;
       padding: 12px;
       margin-top: 15px;
-      background: #2980b9;
+      background: linear-gradient(135deg, #2980b9, #3498db);
       border: none;
       border-radius: 8px;
       color: white;
       font-size: 16px;
       font-weight: bold;
       cursor: pointer;
-      transition: background 0.3s;
+      transition: transform 0.2s, background 0.3s;
     }
     .btn:hover {
-      background: #1f6391;
+      background: linear-gradient(135deg, #1f6391, #2471a3);
+      transform: scale(1.03);
     }
     .error {
       margin-top: 15px;
@@ -115,28 +151,55 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       color: #c0392b;
       font-size: 14px;
     }
+    body.dark .error {
+      background: #ffcccc;
+      color: #900;
+    }
     .footer {
       margin-top: 20px;
       font-size: 13px;
       color: #888;
     }
+    body.dark .footer {
+      color: #bbb;
+    }
     .footer a {
       color: #2980b9;
       text-decoration: none;
+      font-weight: bold;
     }
     @keyframes fadeIn {
       from {opacity: 0; transform: translateY(-20px);}
       to {opacity: 1; transform: translateY(0);}
     }
+    .theme-toggle {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      cursor: pointer;
+      font-size: 20px;
+      color: #fff;
+    }
+    body.dark .theme-toggle {
+      color: #f1c40f;
+    }
   </style>
 </head>
 <body>
+  <!-- 🌙 Toggle Dark Mode -->
+  <i class="fa-solid fa-moon theme-toggle" id="themeToggle"></i>
+
   <div class="login-box">
-    <img src="https://cdn-icons-png.flaticon.com/512/295/295128.png" alt="Logo GRH">
-    <h2>Connexion GRH</h2>
+    <div class="logo">
+      <img src="/GRH/images/logo.png" alt="Logo GRH">
+      <h1>GRH</h1>
+      <span>Gestion des Ressources Humaines</span>
+    </div>
+
     <?php if (!empty($error)): ?>
       <div class="error"><?= $error ?></div>
     <?php endif; ?>
+
     <form method="post">
       <div class="input-group">
         <input type="text" name="username" placeholder="Nom d'utilisateur" required>
@@ -147,8 +210,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
       </div>
       <button type="submit" class="btn">Se connecter</button>
     </form>
+
     <div class="footer">
-      <p>Pas de compte ? <a href="#">Contactez l’administrateur</a></p>
+      <p>Pas de compte ? <a href="register.php">Créer un nouveau compte</a></p>
     </div>
   </div>
 
@@ -166,9 +230,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         toggleIcon.classList.add("fa-eye");
       }
     }
+
+    // 🌙 Toggle Dark/Light Mode
+    const themeToggle = document.getElementById("themeToggle");
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      if (document.body.classList.contains("dark")) {
+        themeToggle.classList.remove("fa-moon");
+        themeToggle.classList.add("fa-sun");
+      } else {
+        themeToggle.classList.remove("fa-sun");
+        themeToggle.classList.add("fa-moon");
+      }
+    });
   </script>
 </body>
 </html>
+
 
 
 

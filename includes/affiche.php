@@ -141,9 +141,30 @@ $msg = $_GET['msg'] ?? '';
       <a href="dashboard.php" class="btn-retour">⬅ Retour</a>
     </div>
   </div>
+  <script>
+  // Vérifier le thème enregistré depuis dashboard
+  if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark');
+  }
+
+  // Styles du mode sombre
+  const style = document.createElement('style');
+  style.innerHTML = `
+    body.dark { background:#1e1e1e; color:#f1f1f1; }
+    body.dark .card { background:#2c2c2c; color:#f1f1f1; }
+    body.dark table { border-color:#444; }
+    body.dark th { background:#111; color:#f1f1f1; }
+    body.dark tr:nth-child(even){ background:#2b2b2b; }
+    body.dark .btn-retour { background:#555; }
+    body.dark .btn-retour:hover { background:#777; }
+    body.dark .btn-approve { background:#2ecc71; }
+    body.dark .btn-reject { background:#e74c3c; }
+    body.dark .btn-delete { background:#7f8c8d; }
+  `;
+  document.head.appendChild(style);
+  </script>
 </body>
 </html>
-
 
 
 
