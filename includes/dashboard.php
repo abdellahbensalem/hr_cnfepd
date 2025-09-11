@@ -2,13 +2,13 @@
 session_start();
 include 'db.php';
 
-// Vérifier si l'utilisateur est connecté
 if (!isset($_SESSION['user'])) {
     header("Location: login.php");
     exit;
 }
 
 $user = $_SESSION['user'];
+
 $prenom = $user['prenom'] ?? 'Utilisateur';
 $nom = $user['nom'] ?? '';
 $role = $user['role'] ?? 'employe';
@@ -44,62 +44,104 @@ while ($row = $leaveData->fetch_assoc()) {
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
+/* Layout de base */
+:root { --sidebar-w: 240px; --accent: #2980b9; --card-bg: #fff; --dark-bg: #1e1e2f; }
+* { box-sizing: border-box; }
 body {margin:0; font-family:'Segoe UI',sans-serif; display:flex; background:#f4f6f9; transition:0.3s;}
-body.dark {background:#1e1e2f; color:#eee;}
-.sidebar {width:240px; padding:20px; height:100vh; position:fixed; background:#2980b9; color:white; display:flex; flex-direction:column; justify-content:space-between;}
-body.dark .sidebar {background:#21233c;}
+body.dark {background:var(--dark-bg); color:#eee;}
+
+/* Sidebar */
+.sidebar {
+  width:var(--sidebar-w); padding:20px; height:100vh; position:fixed;
+  left:0; top:0; background:var(--accent); color:white; display:flex;
+  flex-direction:column; justify-content:space-between; transition:transform 0.28s ease, box-shadow 0.28s;
+  transform: translateX(0); z-index:1000;
+}
+body.dark .sidebar { background:#21233c; }
 .sidebar h2 {text-align:center; margin-bottom:20px;}
-.sidebar a {display:block; color:white; padding:12px; margin:8px 0; text-decoration:none; border-radius:6px; transition:0.3s;}
-.sidebar a:hover {background:#3498db; transform:translateX(5px);}
-body.dark .sidebar a:hover {background:#3a3c5a;}
-.user-info {text-align:center; margin-bottom:25px;}
-.user-info img {width:70px; height:70px; border-radius:50%; margin-bottom:10px; border:3px solid #fff;}
-.user-info h3 {margin:5px 0 0; font-size:16px;}
-.user-info p {margin:0; font-size:13px; color:#f0f0f0;}
-.main {margin-left:260px; padding:20px; width:100%;}
-h1 {color:#2980b9;}
-body.dark h1 {color:#9face6;}
-.cards {display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; margin-top:20px;}
-.card {background:#fff; padding:20px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,0.1); text-align:center; transition:0.3s; cursor:pointer; text-decoration:none; color:black; display:block;}
-body.dark .card {background:#2b2b3a; color:#eee;}
-.card:hover {transform:scale(1.05); box-shadow:0 8px 20px rgba(0,0,0,0.2);}
-.card i {font-size:40px; color:#2980b9; margin-bottom:10px;}
-.card h3 {margin:10px 0;}
-.stats-summary {display:flex; gap:20px; margin-top:20px; flex-wrap:wrap;}
-.stat-box {flex:1; min-width:150px; background:#fff; padding:15px; border-radius:10px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition:0.3s;}
-body.dark .stat-box {background:#2b2b3a; color:#eee;}
-.stat-box:hover {transform:translateY(-5px);}
-.stat-box h2 {margin:0; font-size:24px; color:#2980b9;}
-body.dark .stat-box h2 {color:#9face6;}
-.stat-box p {margin:5px 0 0; font-size:14px; color:#666;}
-body.dark .stat-box p {color:#ccc;}
-.switch {position: relative; display: inline-block; width: 50px; height: 25px; margin:10px auto; display:block;}
-.switch input {display:none;}
-.slider {position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#ccc; transition:0.4s; border-radius:25px;}
-.slider:before {position:absolute; content:""; height:19px; width:19px; left:3px; bottom:3px; background:white; transition:0.4s; border-radius:50%;}
-input:checked + .slider {background:#2980b9;}
-input:checked + .slider:before {transform:translateX(24px);}
-.charts {margin-top:30px; display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px;}
-.chart-box {background:#fff; padding:20px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,0.1);}
-body.dark .chart-box {background:#2b2b3a;}
+.sidebar a {display:block; color:white; padding:12px; margin:8px 0; text-decoration:none; border-radius:6px; transition:0.25s; }
+.sidebar a:hover { background:#3498db; transform:translateX(6px); }
+body.dark .sidebar a:hover { background:#3a3c5a; transform:none; }
+
+/* User info */
+.user-info { text-align:center; margin-bottom:25px; }
+.user-info img { width:70px; height:70px; border-radius:50%; margin-bottom:10px; border:3px solid #fff; object-fit:cover; background:#fff; }
+.user-info h3 { margin:5px 0 0; font-size:16px; }
+.user-info p { margin:0; font-size:13px; color:#f0f0f0; }
+
+/* Main content */
+.main { margin-left: calc(var(--sidebar-w) + 20px); padding:20px; width:100%; transition:margin-left 0.28s ease; }
+@media (max-width: 1024px) {
+  .main { margin-left: calc(var(--sidebar-w) + 16px); }
+}
+
+/* Collapsed state (used on desktop and mobile) */
+.sidebar.collapsed { transform: translateX(-110%); box-shadow:none; }
+.main.collapsed { margin-left: 20px; }
+
+/* Cards / stats / charts */
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:20px; margin-top:20px; }
+.card { background:var(--card-bg); padding:20px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,0.08); text-align:center; transition:transform .18s, box-shadow .18s; color:inherit; text-decoration:none; display:block; }
+body.dark .card { background:#2b2b3a; }
+.card:hover { transform:translateY(-6px); box-shadow:0 10px 30px rgba(0,0,0,0.12); }
+.card i { font-size:36px; color:var(--accent); margin-bottom:10px; }
+.stats-summary { display:flex; gap:20px; margin-top:20px; flex-wrap:wrap; }
+.stat-box { flex:1; min-width:150px; background:var(--card-bg); padding:15px; border-radius:10px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.08); transition:transform .18s; }
+body.dark .stat-box { background:#2b2b3a; }
+.stat-box h2 { margin:0; font-size:24px; color:var(--accent); }
+.stat-box p { margin:6px 0 0; font-size:14px; color:#666; }
+body.dark .stat-box p { color:#ccc; }
+.charts { margin-top:30px; display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; }
+.chart-box { background:var(--card-bg); padding:18px; border-radius:12px; box-shadow:0 6px 15px rgba(0,0,0,0.08); }
+body.dark .chart-box { background:#2b2b3a; }
+
+/* Hamburger button */
+.hamburger {
+  position: fixed; top: 14px; left: 14px; font-size:20px; background:var(--accent);
+  color:white; padding:10px; border-radius:8px; cursor:pointer; z-index:1100; border:0;
+  display:flex; align-items:center; justify-content:center; transition:transform .18s, background .18s;
+}
+.hamburger:active { transform:scale(.98); }
+.hamburger.active { transform: rotate(90deg); }
+
+/* Dark-mode switch (small) */
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; margin:10px 0; }
+.switch input { display:none; }
+.slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#ccc; transition:0.25s; border-radius:24px; }
+.slider:before { position:absolute; content:""; height:18px; width:18px; left:3px; bottom:3px; background:white; transition:0.25s; border-radius:50%; }
+input:checked + .slider { background:var(--accent); }
+input:checked + .slider:before { transform:translateX(20px); }
+
+/* Responsive: initial hidden sidebar on small screens */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-110%); }
+  .sidebar.active { transform: translateX(0); }
+  .main { margin-left: 20px; }
+  .main.collapsed { margin-left: 20px; }
+}
 </style>
 </head>
 <body>
 
-<div class="sidebar">
+<!-- Hamburger -->
+<button class="hamburger" id="hamb" aria-label="Ouvrir menu" onclick="toggleSidebar()">
+  <i class="fa fa-bars"></i>
+</button>
+
+<div class="sidebar" id="sidebar">
   <div>
     <h2>📊 GRH</h2>
 
     <div class="user-info">
-      <img src="/GRH/images/logo.png" alt="LOGO">
+      <img src="/GRH/images/logo.png" alt="LOGO" onerror="this.style.opacity=0.6;">
       <h3><?= htmlspecialchars($prenom . ' ' . $nom) ?></h3>
       <p><?= ucfirst($role) ?></p>
     </div>
 
-    <!-- 🔥 Dark mode switch placé plus haut -->
-    <label class="switch">
+    <!-- dark mode switch -->
+    <label class="switch" title="Mode sombre">
       <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
-      <span class="slider round"></span>
+      <span class="slider"></span>
     </label>
 
     <?php if($role==='admin'): ?>
@@ -122,7 +164,7 @@ body.dark .chart-box {background:#2b2b3a;}
   </div>
 </div>
 
-<div class="main">
+<div class="main" id="mainContent">
   <h1>Bienvenue <?= htmlspecialchars($prenom . ' ' . $nom) ?></h1>
 
   <!-- Résumé statistiques -->
@@ -161,48 +203,82 @@ body.dark .chart-box {background:#2b2b3a;}
 </div>
 
 <script>
+// restore theme
 if(localStorage.getItem('theme')==='dark') {
   document.body.classList.add('dark');
-  document.getElementById('themeSwitch').checked = true;
+  const t = document.getElementById('themeSwitch'); if(t) t.checked = true;
 }
 
+// toggle dark
 function toggleTheme(){
   document.body.classList.toggle('dark');
   let theme = document.body.classList.contains('dark') ? 'dark' : 'light';
   localStorage.setItem('theme', theme);
 }
 
-// Chart.js
-const deptCtx = document.getElementById('deptChart');
-new Chart(deptCtx, {
-  type: 'bar',
-  data: {
-    labels: <?= json_encode($departements) ?>,
-    datasets: [{
-      label: 'Employés',
-      data: <?= json_encode($deptCounts) ?>,
-      backgroundColor: '#2980b9'
-    }]
-  },
-  options: { responsive: true, plugins: { legend: { display: false } } }
+// Sidebar toggle (works desktop + mobile)
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  const main = document.getElementById('mainContent');
+  const ham = document.getElementById('hamb');
+
+  // toggle classes (we support both .active for mobile and .collapsed for desktop)
+  sb.classList.toggle('active');      // mobile @media
+  sb.classList.toggle('collapsed');   // universal collapsed
+  main.classList.toggle('collapsed'); // adjust content
+  ham.classList.toggle('active');
+}
+
+// close sidebar when clicking outside (mobile only)
+document.addEventListener('click', function(e){
+  const sb = document.getElementById('sidebar');
+  const ham = document.getElementById('hamb');
+  const isClickInside = sb.contains(e.target) || ham.contains(e.target);
+  if (!isClickInside && window.innerWidth <= 768 && sb.classList.contains('active')) {
+    toggleSidebar();
+  }
 });
 
+// Chart.js
+const deptCtx = document.getElementById('deptChart');
+if (deptCtx) {
+  new Chart(deptCtx, {
+    type: 'bar',
+    data: {
+      labels: <?= json_encode($departements) ?>,
+      datasets: [{
+        label: 'Employés',
+        data: <?= json_encode($deptCounts) ?>,
+        backgroundColor: 'rgba(41,128,185,0.9)'
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } } }
+  });
+}
+
 const leaveCtx = document.getElementById('leaveChart');
-new Chart(leaveCtx, {
-  type: 'doughnut',
-  data: {
-    labels: <?= json_encode($leaveStatus) ?>,
-    datasets: [{
-      data: <?= json_encode($leaveCounts) ?>,
-      backgroundColor: ['#27ae60','#e67e22','#c0392b']
-    }]
-  },
-  options: { responsive: true }
-});
+if (leaveCtx) {
+  new Chart(leaveCtx, {
+    type: 'doughnut',
+    data: {
+      labels: <?= json_encode($leaveStatus) ?>,
+      datasets: [{
+        data: <?= json_encode($leaveCounts) ?>,
+        backgroundColor: ['#27ae60','#e67e22','#c0392b']
+      }]
+    },
+    options: { responsive: true }
+  });
+}
 </script>
 
 </body>
 </html>
+
+
+
+
+
 
 
 
